@@ -1,162 +1,354 @@
+# Revayah ERP developer guide
 
-<div align="center">
-    <a href="https://frappe.io/erpnext">
-	<img src="./erpnext/public/images/v16/erpnext.svg" alt="ERPNext Logo" height="80px" width="80xp"/>
-    </a>
-    <h2>ERPNext</h2>
-    <p align="center">
-        <p>Powerful, Intuitive and Open-Source ERP</p>
-    </p>
+This workspace is a **development bench** for Revayah ERP, a customizable copy of ERPNext. Use this document as the local starting point. Official Frappe/ERPNext docs still apply to the underlying framework and business modules; this file covers how *this* server is laid out and the workflow developers actually use here.
 
-[![Learn on Frappe School](https://img.shields.io/badge/Frappe%20School-Learn%20ERPNext-blue?style=flat-square)](https://frappe.school)<br><br>
-[![CI](https://github.com/frappe/erpnext/actions/workflows/server-tests-mariadb.yml/badge.svg?event=schedule)](https://github.com/frappe/erpnext/actions/workflows/server-tests-mariadb.yml)
-[![docker pulls](https://img.shields.io/docker/pulls/frappe/erpnext-worker.svg)](https://hub.docker.com/r/frappe/erpnext-worker)
+## Existing documentation
 
-</div>
+There was no workspace-level developer handbook. These existing sources are the right references once you know the local setup:
 
-<div align="center">
-	<img src="./erpnext/public/images/v16/hero_image.png"/>
-</div>
+| Source | What it covers |
+| --- | --- |
+| [Frappe Framework docs](https://docs.frappe.io/framework) | Bench, DocTypes, Python/JS APIs, hooks, REST |
+| [Frappe tutorial](https://docs.frappe.io/framework/user/en/tutorial) | Create an app, DocType, and site |
+| [Developer API](https://docs.frappe.io/framework/user/en/api) | `frappe.get_doc`, database, hooks, REST |
+| [Bench cheatsheet](https://docs.frappe.io/framework/user/en/bench/resources/bench-commands-cheatsheet) | Day-to-day `bench` commands |
+| [ERPNext docs](https://docs.frappe.io/erpnext/) | Accounting, stock, selling, buying, manufacturing |
+| `frappe-bench/apps/frappe/README.md` | Framework overview |
+| `frappe-bench/apps/revayahERP/README.md` | ERPNext overview for the copied product |
+| Per-DocType `README.md` files under `apps/revayahERP/erpnext/**/doctype/` | Short notes on individual ERPNext records |
 
-<div align="center">
-	<a href="https://erpnext-demo.frappe.cloud/api/method/erpnext_demo.erpnext_demo.auth.login_demo">Live Demo</a>
-	-
-	<a href="https://frappe.io/erpnext">Website</a>
-	-
-	<a href="https://docs.frappe.io/erpnext/">Documentation</a>
-</div>
+Read this file first, then use the official docs for API detail.
 
-## ERPNext
+## What is installed
 
-100% Open-Source ERP system to help you run your business.
+| Item | Value |
+| --- | --- |
+| Bench | `/var/lib/dev-erp/frappe-bench` |
+| Site | `development.localhost` |
+| Apps | Frappe `16.67.1`, Revayah ERP (ERPNext `16.64.0` copy, `version-16`) |
+| Developer mode | On (`developer_mode: 1`) |
+| Web | [http://127.0.0.1:8000](http://127.0.0.1:8000) |
+| LAN / Tailscale | `http://192.168.1.225:8000` / `http://100.89.85.24:8000` |
+| Login user | `Administrator` |
+| Passwords | `/var/lib/dev-erp/data/credentials.env` (`ADMIN_PASSWORD`, `MARIADB_ROOT_PASSWORD`) |
+| Database | MariaDB 11.8 on `127.0.0.1:3306` |
+| Python / Node / Bench | 3.14 / 24 / 5.32.0 |
 
-### Motivation
+The setup wizard has **not** been completed yet (`setup_complete = 0`, no Company). Finish it on first login if you need Company, Item, Customer, and other business records.
 
-Running a business is a complex task - handling invoices, tracking stock, managing personnel and even more ad-hoc activities. In a market where software is sold separately to manage each of these tasks, ERPNext does all of the above and more, for free.
+This is a user-space install. `sudo` is not required for day-to-day development.
 
-### Key Features
+## Start and stop
 
-- **Accounting**: All the tools you need to manage cash flow in one place, right from recording transactions to summarizing and analyzing financial reports.
-- **Order Management**: Track inventory levels, replenish stock, and manage sales orders, customers, suppliers, shipments, deliverables, and order fulfillment.
-- **Manufacturing**: Simplifies the production cycle, helps track material consumption, exhibits capacity planning, handles subcontracting, and more!
-- **Asset Management**: From purchase to perishment, IT infrastructure to equipment. Cover every branch of your organization, all in one centralized system.
-- **Projects**: Delivery both internal and external Projects on time, budget and Profitability. Track tasks, timesheets, and issues by project.
+Load the environment in every new shell:
 
-<details open>
-
-<summary>More</summary>
-	<img src="https://erpnext.com/files/v16_bom.png"/>
-	<img src="https://erpnext.com/files/v16_stock_summary.png"/>
-	<img src="https://erpnext.com/files/v16_job_card.png"/>
-	<img src="https://erpnext.com/files/v16_tasks.png"/>
-</details>
-
-### Under the Hood
-
-- [**Frappe Framework**](https://github.com/frappe/frappe): A full-stack web application framework written in Python and Javascript. The framework provides a robust foundation for building web applications, including a database abstraction layer, user authentication, and a REST API.
-
-- [**Frappe UI**](https://github.com/frappe/frappe-ui): A Vue-based UI library, to provide a modern user interface. The Frappe UI library provides a variety of components that can be used to build single-page applications on top of the Frappe Framework.
-
-## Production Setup
-
-### Managed Hosting
-
-You can try [Frappe Cloud](https://frappecloud.com), a simple, user-friendly and sophisticated [open-source](https://github.com/frappe/press) platform to host Frappe applications with peace of mind.
-
-It takes care of installation, setup, upgrades, monitoring, maintenance and support of your Frappe deployments. It is a fully featured developer platform with an ability to manage and control multiple Frappe deployments.
-
-<div>
-	<a href="https://erpnext-demo.frappe.cloud/app/home" target="_blank">
-		<picture>
-			<source media="(prefers-color-scheme: dark)" srcset="https://frappe.io/files/try-on-fc-white.png">
-			<img src="https://frappe.io/files/try-on-fc-black.png" alt="Try on Frappe Cloud" height="28" />
-		</picture>
-	</a>
-</div>
-
-
-
-### Self-Hosted
-#### Docker
-
-Prerequisites: docker, docker-compose, git. Refer [Docker Documentation](https://docs.docker.com) for more details on Docker setup.
-
-Run following commands:
-
-```
-git clone https://github.com/frappe/frappe_docker
-cd frappe_docker
-docker compose -f pwd.yml up -d
+```bash
+source /var/lib/dev-erp/scripts/env.sh
 ```
 
-After a couple of minutes, site should be accessible on your localhost port: 8080. Use below default login credentials to access the site.
-- Username: Administrator
-- Password: admin
+Start MariaDB and the bench:
 
-See [Frappe Docker](https://github.com/frappe/frappe_docker?tab=readme-ov-file#to-run-on-arm64-architecture-follow-this-instructions) for ARM based docker setup.
+```bash
+/var/lib/dev-erp/scripts/start.sh
+```
 
+Then open [http://127.0.0.1:8000](http://127.0.0.1:8000).
 
-## Development Setup
-### Manual Install
+Stop the bench (MariaDB stays up):
 
-The Easy Way: our install script for bench will install all dependencies (e.g. MariaDB). See https://github.com/frappe/bench for more details.
+```bash
+/var/lib/dev-erp/scripts/stop.sh
+```
 
-New passwords will be created for the ERPNext "Administrator" user, the MariaDB root user, and the frappe user (the script displays the passwords and saves them to ~/frappe_passwords.txt).
+Foreground mode, useful when watching logs:
 
+```bash
+source /var/lib/dev-erp/scripts/env.sh
+/var/lib/dev-erp/scripts/start-mariadb.sh
+cd /var/lib/dev-erp/frappe-bench
+bench start
+```
 
-### Local
+After a reboot, run `start.sh` again. Logs:
 
-To setup the repository locally follow the steps mentioned below:
+- Bench: `/var/lib/dev-erp/logs/bench-start.log`
+- MariaDB: `/var/lib/dev-erp/logs/mariadb.err`
+- Site: `/var/lib/dev-erp/frappe-bench/sites/development.localhost/logs/`
 
-1. Setup bench by following the [Installation Steps](https://frappeframework.com/docs/user/en/installation) and start the server
-   ```
-   bench start
-   ```
+Health checks:
 
-2. In a separate terminal window, run the following commands:
-   ```
-   # Create a new site
-   bench new-site erpnext.localhost
-   ```
+```bash
+curl -sS http://127.0.0.1:8000/api/method/ping
+curl -sS -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8000/login
+```
 
-3. Get the ERPNext app and install it
-   ```
-   # Get the ERPNext app
-   bench get-app https://github.com/frappe/erpnext
+## Directory map
 
-   # Install the app
-   bench --site erpnext.localhost install-app erpnext
-   ```
+```
+/var/lib/dev-erp/
+├── README.md                 ← this guide
+├── scripts/                  ← start, stop, env
+├── data/credentials.env      ← local secrets (do not commit)
+├── logs/
+├── upstream/erpnext/         ← untouched ERPNext 16.64.0 snapshot
+└── frappe-bench/
+    ├── apps/
+    │   ├── frappe/           ← framework source
+    │   ├── revayahERP/       ← Revayah ERP product source (customize here)
+    │   └── erpnext -> revayahERP
+    ├── sites/
+    │   ├── development.localhost/
+    │   ├── common_site_config.json
+    │   └── apps.txt
+    ├── env/                  ← Python virtualenv
+    └── Procfile              ← processes started by bench start
+```
 
-4. Open the URL `http://erpnext.localhost:8000/app` in your browser, you should see the app running
+Edit Revayah ERP code under `frappe-bench/apps/revayahERP/`. `apps/erpnext` is a compatibility symlink so Bench, Python imports, and `/assets/erpnext` keep working. The Frappe app name remains `erpnext`. Site data, uploaded files, and `site_config.json` live under `frappe-bench/sites/development.localhost/`.
 
-## Learning and community
+`bench start` runs Redis, the web server on port 8000, Socket.IO on 9000, a file watcher, the scheduler, and a background worker.
 
-1. [Frappe School](https://school.frappe.io) - Learn Frappe Framework and ERPNext from the various courses by the maintainers or from the community.
-2. [Official documentation](https://docs.erpnext.com/) - Extensive documentation for ERPNext.
-3. [Discussion Forum](https://discuss.frappe.io/c/erpnext/6) - Engage with community of ERPNext users and service providers.
-4. [Telegram Group](https://erpnext_public.t.me) - Get instant help from huge community of users.
+## How Revayah ERP is structured
 
+Revayah ERP is the ERPNext application on **Frappe Framework**, copied into this bench for customization.
 
-## Contributing
+- A **DocType** is the model: fields, naming, permissions, and the database table (`tabItem` for Item).
+- A **Document** is one record of that DocType.
+- A DocType usually has:
+  - `<doctype>.json` — schema
+  - `<doctype>.py` — server controller
+  - `<doctype>.js` — Desk form script
+- `hooks.py` wires an app into Frappe: JS/CSS, document events, scheduled jobs, fixtures, overrides.
 
-1. [Issue Guidelines](https://github.com/frappe/erpnext/wiki/Issue-Guidelines)
-1. [Report Security Vulnerabilities](https://erpnext.com/security)
-1. [Pull Request Requirements](https://github.com/frappe/erpnext/wiki/Contribution-Guidelines)
-2. [Translations](https://crowdin.com/project/frappe)
+ERPNext modules on this bench: Accounts, CRM, Buying, Projects, Selling, Setup, Manufacturing, Stock, Support, Utilities, Assets, Portal, Maintenance, Regional, ERPNext Integrations, Quality Management, Communication, Telephony, Bulk Transaction, Subcontracting, EDI.
 
+Useful source entry points:
 
-## Logo and Trademark Policy
+- Item schema: `apps/revayahERP/erpnext/stock/doctype/item/item.json`
+- Item controller: `apps/revayahERP/erpnext/stock/doctype/item/item.py`
+- Item form script: `apps/revayahERP/erpnext/stock/doctype/item/item.js`
+- Revayah ERP hooks: `apps/revayahERP/erpnext/hooks.py`
+- Frappe hooks: `apps/frappe/frappe/hooks.py`
+- Product notes: `apps/revayahERP/REVAYAH.md`
 
-Please read our [Logo and Trademark Policy](TRADEMARK_POLICY.md).
+In Desk, the Awesomebar (search) is the fastest way to open DocType, Customize Form, Client Script, and Module Def.
 
-<br />
-<br />
-<div align="center" style="padding-top: 0.75rem;">
-	<a href="https://frappe.io" target="_blank">
-		<picture>
-			<source media="(prefers-color-scheme: dark)" srcset="https://frappe.io/files/Frappe-white.png">
-			<img src="https://frappe.io/files/Frappe-black.png" alt="Frappe Technologies" height="28"/>
-		</picture>
-	</a>
-</div>
+## Recommended way to build something
+
+Customize Revayah ERP in `apps/revayahERP/`. Keep `apps/frappe` as framework code, and keep `/var/lib/dev-erp/upstream/erpnext` as the untouched ERPNext snapshot.
+
+A separate custom app is still useful for isolated add-ons:
+
+```bash
+source /var/lib/dev-erp/scripts/env.sh
+cd /var/lib/dev-erp/frappe-bench
+
+bench new-app my_custom_app
+bench --site development.localhost install-app my_custom_app
+bench --site development.localhost migrate
+```
+
+`bench new-app` asks for title, publisher, and license. The app lands in `apps/my_custom_app/`.
+
+Typical layout:
+
+```
+apps/my_custom_app/
+├── pyproject.toml
+└── my_custom_app/
+    ├── hooks.py
+    ├── modules.txt
+    ├── patches.txt
+    ├── public/
+    ├── templates/
+    ├── www/
+    └── my_custom_app/          ← default module
+        └── doctype/
+```
+
+Developer mode is already enabled on this site. With it on, creating a DocType in Desk writes the JSON/PY/JS files into the app so they can be committed.
+
+When creating a DocType for version control, leave **Custom?** unchecked. Custom DocTypes stay in the database only.
+
+After schema or Python changes:
+
+```bash
+cd /var/lib/dev-erp/frappe-bench
+bench --site development.localhost migrate
+bench --site development.localhost clear-cache
+```
+
+The watcher rebuilds JS/CSS while `bench start` is running. After Python changes, the dev server usually reloads; if it does not, restart with `stop.sh` then `start.sh`.
+
+## Customize Revayah ERP
+
+Edit DocTypes, controllers, and form scripts directly in `apps/revayahERP/`. You can also use Desk tools:
+
+1. **Custom Field / Customize Form** for extra fields on standard DocTypes.
+2. **Client Script** for Desk form behavior.
+3. **`doc_events` in `hooks.py`** for server logic on save, submit, cancel.
+4. **Override DocType class** only when you must replace controller methods.
+5. **Fixtures** to export Custom Fields, Property Setters, and similar records with the app.
+
+Example `hooks.py` event:
+
+```python
+doc_events = {
+    "Sales Order": {
+        "validate": "my_custom_app.overrides.sales_order.validate",
+    }
+}
+```
+
+```python
+# my_custom_app/overrides/sales_order.py
+import frappe
+
+def validate(doc, method=None):
+    if not doc.delivery_date:
+        frappe.throw("Delivery Date is required")
+```
+
+Example Desk script in the custom app, or as a Client Script in Desk:
+
+```javascript
+frappe.ui.form.on("Sales Order", {
+    refresh(frm) {
+        if (!frm.is_new()) {
+            frm.add_custom_button("Ping", () => frappe.msgprint("ok"));
+        }
+    },
+});
+```
+
+Server Scripts stored in the database are disabled by default. Prefer Python in the custom app. If you do need DB Server Scripts:
+
+```bash
+bench --site development.localhost set-config server_script_enabled true
+```
+
+## Python, console, and REST
+
+Open a site-aware Python shell:
+
+```bash
+source /var/lib/dev-erp/scripts/env.sh
+cd /var/lib/dev-erp/frappe-bench
+bench --site development.localhost console
+```
+
+Common ORM calls:
+
+```python
+import frappe
+
+item = frappe.get_doc("Item", "ITEM-CODE")
+print(item.item_name)
+
+open_orders = frappe.get_all(
+    "Sales Order",
+    filters={"status": "To Deliver and Bill"},
+    fields=["name", "customer", "grand_total"],
+    limit=20,
+)
+
+doc = frappe.get_doc({
+    "doctype": "ToDo",
+    "description": "Check custom app",
+})
+doc.insert()
+frappe.db.commit()
+```
+
+Whitelist a method to expose it at `/api/method/...`:
+
+```python
+import frappe
+
+@frappe.whitelist()
+def ping_custom():
+    return {"ok": True}
+```
+
+REST basics (see [REST API](https://docs.frappe.io/framework/user/en/api/rest)):
+
+```bash
+# login with a cookie jar; password is in credentials.env
+source /var/lib/dev-erp/data/credentials.env
+curl -sS -c /tmp/erp.cookies -H "Content-Type: application/json" \
+  -d "{\"usr\":\"Administrator\",\"pwd\":\"$ADMIN_PASSWORD\"}" \
+  http://127.0.0.1:8000/api/method/login
+
+curl -sS -b /tmp/erp.cookies \
+  "http://127.0.0.1:8000/api/resource/ToDo?fields=[\"name\",\"description\"]&limit_page_length=5"
+```
+
+For integrations, generate API keys on the User form and send `Authorization: token api_key:api_secret`.
+
+## Everyday bench commands
+
+Always `cd /var/lib/dev-erp/frappe-bench` and load `scripts/env.sh` first.
+
+```bash
+bench version
+bench --site development.localhost list-apps
+bench --site development.localhost migrate
+bench --site development.localhost clear-cache
+bench --site development.localhost console
+bench --site development.localhost mariadb
+bench --site development.localhost backup
+bench --site development.localhost execute frappe.ping
+bench build --app my_custom_app
+bench --site development.localhost run-tests --app my_custom_app
+```
+
+SQL console:
+
+```bash
+bench --site development.localhost mariadb
+```
+
+DocType tables are named `tab` + DocType, for example `tabItem`, `tabSales Order`.
+
+## First development loop
+
+1. Start the bench and log in as `Administrator`.
+2. Complete the setup wizard if you need a Company and master data.
+3. Edit Revayah ERP in `apps/revayahERP/`, or create a custom app for an isolated add-on.
+4. Add a DocType or Custom Field in Desk (developer mode writes files for standard/app DocTypes).
+5. Put server logic in the controller or `doc_events`.
+6. Put form logic in the DocType `.js` file or a Client Script.
+7. Run `migrate` and `clear-cache`.
+8. Exercise the form in Desk and, if needed, the REST endpoint.
+9. Commit the Revayah ERP copy or custom app. Leave credentials, `sites/`, and `env/` out of git.
+
+## Debugging
+
+- Browser: Desk → reload, then check the Network tab for `/api/method/...` errors.
+- Server traceback: `/var/lib/dev-erp/logs/bench-start.log` and the site `logs/` folder.
+- `Error Log` in Desk stores many request failures.
+- `bench --site development.localhost console` is the fastest way to reproduce ORM issues.
+- If assets look stale: `bench build` and hard-refresh the browser.
+- If the site is unreachable: confirm MariaDB socket `/var/lib/dev-erp/data/run/mysql.sock`, then `start.sh`.
+
+## What to avoid
+
+- Do not put secrets in app code or in this README. Use `data/credentials.env` and site config.
+- Do not treat this bench as production. It uses the development server, live reload, and `developer_mode`.
+- Do not edit Frappe framework core unless you are deliberately maintaining a framework fork.
+- Do not edit `/var/lib/dev-erp/upstream/erpnext`; that tree is the original ERPNext snapshot.
+- Keep GPL license and upstream copyright notices in the Revayah ERP copy.
+- Do not use `frappe.db.sql` or `doc.db_set` unless the ORM cannot express the change; they skip validations.
+- Version 16 changed some `get_list` / `get_all` aggregate syntax. Check the [Database API](https://docs.frappe.io/framework/user/en/api/database) before copying older snippets.
+
+## Official links
+
+- Framework: https://docs.frappe.io/framework
+- DocTypes: https://docs.frappe.io/framework/user/en/basics/doctypes
+- Create an app: https://docs.frappe.io/framework/user/en/tutorial/create-an-app
+- Create a DocType: https://docs.frappe.io/framework/user/en/tutorial/create-a-doctype
+- Document API: https://docs.frappe.io/framework/user/en/api/document
+- Hooks: https://docs.frappe.io/framework/user/en/api/hooks
+- Client Script: https://docs.frappe.io/framework/user/en/desk/scripting/client-script
+- ERPNext: https://docs.frappe.io/erpnext/
+- Forum: https://discuss.frappe.io
